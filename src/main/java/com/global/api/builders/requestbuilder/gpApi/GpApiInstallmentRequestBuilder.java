@@ -23,12 +23,13 @@ public class GpApiInstallmentRequestBuilder implements IRequestBuilder<Installme
     @Override
     public GpApiRequest buildRequest(InstallmentBuilder builder, GpApiConnector gateway) throws ApiException {
         _builder = builder;
+        String merchantUrl = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig());
 
         if(builder.getInstallmentId() !=null && builder.getEntity() == null) {
             return (GpApiRequest)
                     new GpApiRequest()
                             .setVerb(GpApiRequest.HttpMethod.Get)
-                            .setEndpoint(GpApiRequest.INSTALLMENT_ENDPOINT + "/" + builder.getInstallmentId());
+                            .setEndpoint(merchantUrl + GpApiRequest.INSTALLMENT_ENDPOINT + "/" + builder.getInstallmentId());
         } else if (builder.getInstallmentId() == null && builder.getEntity() == null) {
             throw new ApiException("Installment id is mandatory and cannot be null");
         }
@@ -36,7 +37,7 @@ public class GpApiInstallmentRequestBuilder implements IRequestBuilder<Installme
         return (GpApiRequest)
                 new GpApiRequest()
                         .setVerb(GpApiRequest.HttpMethod.Post)
-                        .setEndpoint(GpApiRequest.INSTALLMENT_ENDPOINT)
+                        .setEndpoint(merchantUrl + GpApiRequest.INSTALLMENT_ENDPOINT)
                         .setRequestBody(requestData.toString());
     }
 

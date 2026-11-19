@@ -50,7 +50,7 @@ public class GpApiManagementRequestBuilder implements IRequestBuilder<Management
 
         getAllowedActions();
 
-        String merchantUrl = !StringUtils.isNullOrEmpty(gateway.getGpApiConfig().getMerchantId()) ? GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + gateway.getGpApiConfig().getMerchantId() : "";
+        String merchantUrl = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig());
 
         String amountCurrency;
         if (builder.getCurrency() != null) {
@@ -99,9 +99,10 @@ public class GpApiManagementRequestBuilder implements IRequestBuilder<Management
                 if (null != builder.getFundsData()) {
                     String merchantId = builder.getFundsData().getMerchantId();
                     if (!StringUtils.isNullOrEmpty(merchantId)) {
-                        endpoint = GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + merchantId;
+                        endpoint = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig(), merchantId);
                     }
                 }
+
                 endpoint = endpoint + GpApiRequest.TRANSFER_ENDPOINT + "/" + builder.getTransactionId() + "/reversal";
             } else {
                 endpoint = endpoint + GpApiRequest.TRANSACTION_ENDPOINT + "/" + builder.getTransactionId() + "/reversal";
@@ -405,7 +406,7 @@ public class GpApiManagementRequestBuilder implements IRequestBuilder<Management
 
             String endpoint = merchantUrl;
             if (!StringUtils.isNullOrEmpty(builder.getFundsData().getMerchantId())) {
-                endpoint = GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + builder.getFundsData().getMerchantId();
+                endpoint = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig(), builder.getFundsData().getMerchantId());
             }
 
             return (GpApiRequest)

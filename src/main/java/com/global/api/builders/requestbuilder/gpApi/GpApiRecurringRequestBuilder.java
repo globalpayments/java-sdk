@@ -26,10 +26,8 @@ public class GpApiRecurringRequestBuilder implements IRequestBuilder {
         this.builder = (RecurringBuilder) builder;
         JsonDoc requestDataPayer = new JsonDoc();
         Map<String, Object> requestData = new HashMap<>();
-        String merchantUrl = "";
-        if(gateway.getGpApiConfig().getMerchantId() != null) {
-            merchantUrl = "/merchants/"+ gateway.getGpApiConfig().getMerchantId();
-        }
+        String merchantUrl = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig());
+
         Request.HttpMethod verb;
         String endpoint;
         switch (((RecurringBuilder<?>) builder).getTransactionType()) {
@@ -94,4 +92,3 @@ public class GpApiRecurringRequestBuilder implements IRequestBuilder {
 
 
 }
-

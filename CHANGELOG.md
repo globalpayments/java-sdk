@@ -1,6 +1,14 @@
 # Changelog
 
-## Latest Version - V15.5.1 (11/11/2026)
+## Latest Version - V15.5.2 (11/19/2026)
+### Enhancements:
+- [GPAPI] - Added support for configuring the MMA Account for partner setups, letting merchants choose which account to use when multiple are available.
+
+### Bug Fixes:
+- [VAPS] - Issue 34 - Removed DE 62-F03 tag from visa Fleet 2.0 transaction.
+- [VAPS] - Fixed the DE 63 mapping in the transaction token for the Visa Fleet 2.0 Transaction(Issue - 33).
+
+## Version - V15.5.1 (11/11/2026)
 ### Enhancements:
 - [PAX] - Added better support for aborted transactions.  
 

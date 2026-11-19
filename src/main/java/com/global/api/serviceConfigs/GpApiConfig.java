@@ -76,6 +76,10 @@ public class GpApiConfig extends GatewayConfig {
     // will become to:  /ucp/merchants/merchantId/transactions
     private String merchantId;
 
+    // GP-API merchant management account id used to scope partner merchant requests.
+    @Accessors(chain = true)
+    private String merchantManagementAccountID;
+
     private String statusUrl;
 
     @Accessors(chain = true)

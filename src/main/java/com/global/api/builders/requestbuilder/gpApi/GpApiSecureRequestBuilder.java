@@ -40,7 +40,7 @@ public class GpApiSecureRequestBuilder implements IRequestBuilder<Secure3dBuilde
 
     public GpApiRequest buildRequest(FraudBuilder builder, GpApiConnector gateway) {
 
-        var merchantUrl = !StringUtils.isNullOrEmpty(gateway.getGpApiConfig().getMerchantId()) ? GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + gateway.getGpApiConfig().getMerchantId() : "";
+        var merchantUrl = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig());
 
         switch (builder.getTransactionType()) {
             case RiskAssess:
@@ -563,3 +563,4 @@ public class GpApiSecureRequestBuilder implements IRequestBuilder<Secure3dBuilde
         return builder.getThreeDSecure() != null ? builder.getThreeDSecure().getMessageVersion() : null;
     }
 }
+

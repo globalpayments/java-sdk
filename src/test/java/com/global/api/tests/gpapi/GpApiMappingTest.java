@@ -948,4 +948,23 @@ public class GpApiMappingTest extends BaseGpApiTest {
         assertEquals("BROWSER", request.getQueryStringParams().get("source"));
     }
 
+    @Test
+    public void GpApiRequestMerchantRouting_UsesMmaScopedPathsWhenConfigured() throws ApiException {
+        GpApiConfig config = gpApiSetup(APP_ID, APP_KEY, Channel.CardNotPresent);
+        config.setMerchantId("MER_123");
+        config.setMerchantManagementAccountID("MMA_456");
+
+        assertEquals("/accounts/MMA_456/merchants", GpApiRequest.getMerchantManagementUrl(config));
+        assertEquals("/accounts/MMA_456/merchants/MER_123", GpApiRequest.getMerchantUrl(config));
+    }
+
+    @Test
+    public void GpApiRequestMerchantRouting_UsesLegacyMerchantPathWhenNoMmaAccountIsConfigured() throws ApiException {
+        GpApiConfig config = gpApiSetup(APP_ID, APP_KEY, Channel.CardNotPresent);
+        config.setMerchantId("MER_123");
+
+        assertEquals("/merchants", GpApiRequest.getMerchantManagementUrl(config));
+        assertEquals("/merchants/MER_123", GpApiRequest.getMerchantUrl(config));
+    }
+
 }

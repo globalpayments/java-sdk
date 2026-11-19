@@ -34,7 +34,7 @@ public class GpApiAuthorizationRequestBuilder implements IRequestBuilder<Authori
 
     @Override
     public GpApiRequest buildRequest(AuthorizationBuilder builder, GpApiConnector gateway) throws GatewayException, UnsupportedTransactionException {
-        String merchantUrl = gateway.getMerchantUrl();
+        String merchantUrl = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig());
         JsonDoc paymentMethod =
                 new JsonDoc()
                         .set("entry_mode", getEntryMode(builder, gateway.getGpApiConfig().getChannel().getValue()));// [MOTO, ECOM, IN_APP, CHIP, SWIPE, MANUAL, CONTACTLESS_CHIP, CONTACTLESS_SWIPE]
@@ -833,7 +833,7 @@ public class GpApiAuthorizationRequestBuilder implements IRequestBuilder<Authori
 
             String endpoint = merchantUrl;
             if (!StringUtils.isNullOrEmpty(fundsData.getMerchantId())) {
-                endpoint = GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + fundsData.getMerchantId();
+                endpoint = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig(), fundsData.getMerchantId());
             }
 
             return (GpApiRequest)

@@ -302,5 +302,129 @@ public class DE63_ProductDataTests {
         DE63_ProductData parsed = assertRoundTrip(original);
         assertEquals(2, countCode(parsed, "01"));
     }
+
+    // region VISA Fleet 2.0 (format "4")
+
+    private static final String VISA_FLEET_2_REFUND_DE63 = "42 001EC\\ 430000\\\\48000\\";
+
+    private static ProductData visaFleetTwoDot0ProductData(ServiceLevel serviceLevel) {
+        return new ProductData(serviceLevel, ProductCodeSet.IssuerSpecific, ProductDataFormat.VISAFLEET2Dot0);
+    }
+
+    // U15 - refund DE 63 (non-fuel): parse -> re-serialize must not drop DE 63 (was "42 000")
+    @Test
+    public void test_15_visaFleet2_refund_nonfuel_round_trip() {
+        DE63_ProductData parsed = assertRoundTrip(VISA_FLEET_2_REFUND_DE63);
+
+        assertEquals(ProductDataFormat.VISAFLEET2Dot0, parsed.getProductDataFormat());
+        assertEquals(ProductCodeSet.IssuerSpecific, parsed.getProductCodeSet());
+        assertEquals(ServiceLevel.NonFuelTransaction, parsed.getServiceLevel());
+        assertEquals(1, parsed.getProductCount());
+        // build-only maps stay empty for a parsed object; the ordered list drives re-serialization
+        assertEquals(0, parsed.getFuelProductCount());
+        assertEquals(0, parsed.getNonFuelProductCount());
+
+        // code read up to '\' -> every following field is aligned (old readString(2) threw NumberFormatException)
+        DE63_ProductDataEntry entry = parsed.getOrderedProductEntries().get(0);
+        assertEquals("EC", entry.getCode());
+        assertEquals(UnitOfMeasure.NoFuelPurchased, entry.getUnitOfMeasure());
+        assertEquals(0, bd("3").compareTo(entry.getQuantity()));
+        assertNull(entry.getPrice());
+        // amount uses 4 decimals: "48000" = 4.8000 (not 480.00)
+        assertEquals(0, bd("4.80").compareTo(entry.getAmount()));
+
+        // map lookup still works
+        assertSame(entry, parsed.getProductDataEntries().get("EC"));
+    }
+
+    // U16 - fuel only: padded 4-char code ("01  ") and unit of measure survive the round trip
+    @Test
+    public void test_16_visaFleet2_fuel_round_trip() {
+        ProductData productData = visaFleetTwoDot0ProductData(ServiceLevel.SelfServe);
+        productData.addFuel("01", UnitOfMeasure.Gallons, bd("10"), bd("3.10"), bd("31.00"));
+
+        String original = productData.toDataElement().toString();
+        assertEquals("42S00101  \\G4100000\\431000\\310000\\", original);
+
+        DE63_ProductData parsed = assertRoundTrip(original);
+        DE63_ProductDataEntry fuel = parsed.getOrderedProductEntries().get(0);
+        assertEquals("01  ", fuel.getCode());
+        assertEquals(UnitOfMeasure.Gallons, fuel.getUnitOfMeasure());
+        assertEquals(0, bd("10").compareTo(fuel.getQuantity()));
+        assertEquals(0, bd("3.10").compareTo(fuel.getPrice()));
+        assertEquals(0, bd("31.00").compareTo(fuel.getAmount()));
+    }
+
+    // U17 - fuel + non-fuel: both entries parsed (old parser failed on the fuel entry and never reached non-fuel)
+    @Test
+    public void test_17_visaFleet2_fuel_and_nonfuel_round_trip() {
+        ProductData productData = visaFleetTwoDot0ProductData(ServiceLevel.SelfServe);
+        productData.addFuel("01", UnitOfMeasure.Gallons, bd("10"), bd("3.10"), bd("31.00"));
+        productData.addNonFuel("EC", UnitOfMeasure.NoFuelPurchased, bd("3"), bd("1.60"), bd("4.80"));
+
+        String original = productData.toDataElement().toString();
+        assertEquals("42S00201  \\G4100000\\431000\\310000\\EC\\ 430000\\\\48000\\", original);
+
+        DE63_ProductData parsed = assertRoundTrip(original);
+        assertEquals(2, parsed.getProductCount());
+        assertEquals("01  ", parsed.getOrderedProductEntries().get(0).getCode());
+        assertEquals("EC", lastEntry(parsed).getCode());
+        assertEquals(0, bd("4.80").compareTo(lastEntry(parsed).getAmount()));
+    }
+
+    // U18 - more than 8 non-fuel: rollup "ZC" colliding with a real product "ZC" -> both preserved
+    @Test
+    public void test_18_visaFleet2_rollupZC_with_real_productZC_round_trip() {
+        ProductData productData = visaFleetTwoDot0ProductData(ServiceLevel.NonFuelTransaction);
+        productData.addNonFuel("ZC", UnitOfMeasure.NoFuelPurchased, bd("1"), bd("50.00"), bd("50.00"));
+        productData.addNonFuel("10", UnitOfMeasure.NoFuelPurchased, bd("1"), bd("40.00"), bd("40.00"));
+        productData.addNonFuel("11", UnitOfMeasure.NoFuelPurchased, bd("1"), bd("30.00"), bd("30.00"));
+        productData.addNonFuel("12", UnitOfMeasure.NoFuelPurchased, bd("1"), bd("20.00"), bd("20.00"));
+        productData.addNonFuel("13", UnitOfMeasure.NoFuelPurchased, bd("1"), bd("15.00"), bd("15.00"));
+        productData.addNonFuel("14", UnitOfMeasure.NoFuelPurchased, bd("1"), bd("10.00"), bd("10.00"));
+        productData.addNonFuel("15", UnitOfMeasure.NoFuelPurchased, bd("1"), bd("8.00"), bd("8.00"));
+        productData.addNonFuel("16", UnitOfMeasure.NoFuelPurchased, bd("1"), bd("3.00"), bd("3.00"));
+        productData.addNonFuel("17", UnitOfMeasure.NoFuelPurchased, bd("1"), bd("2.00"), bd("2.00"));
+
+        String original = productData.toDataElement().toString();
+        assertEquals(8, standardHeaderCount(original));
+
+        DE63_ProductData parsed = assertRoundTrip(original);
+        assertEquals(2, countCode(parsed, "ZC"));
+        // map keeps the first (real) ZC
+        assertEquals(0, bd("50.00").compareTo(parsed.getProductDataEntries().get("ZC").getAmount()));
+
+        // rollup ZC = 16 + 17
+        DE63_ProductDataEntry rollup = lastEntry(parsed);
+        assertEquals("ZC", rollup.getCode());
+        assertNull(rollup.getPrice());
+        assertEquals(0, bd("2").compareTo(rollup.getQuantity()));
+        assertEquals(0, bd("5.00").compareTo(rollup.getAmount()));
+    }
+
+    // U19 - empty VISA Fleet 2.0 DE 63 is unchanged
+    @Test
+    public void test_19_visaFleet2_empty_round_trip() {
+        DE63_ProductData parsed = assertRoundTrip("42 000");
+        assertEquals(0, parsed.getProductCount());
+    }
+
+    // U20 - same path as VapsConnector.buildImpliedCapture for the VISA Fleet 2.0 refund
+    @Test
+    public void test_20_visaFleet2_network_message_implied_capture_path() {
+        NetworkMessage request = new NetworkMessage();
+        request.set(DataElementId.DE_063, VISA_FLEET_2_REFUND_DE63);
+        byte[] buffer = request.buildMessage();
+
+        NetworkMessage parsedRequest = NetworkMessage.parse(buffer, Iso8583MessageType.CompleteMessage);
+        DE63_ProductData productData = parsedRequest.getDataElement(DataElementId.DE_063, DE63_ProductData.class);
+        assertNotNull(productData);
+        assertEquals(1, productData.getProductCount());
+
+        NetworkMessage impliedCapture = new NetworkMessage();
+        impliedCapture.set(DataElementId.DE_063, productData);
+        assertEquals(VISA_FLEET_2_REFUND_DE63, impliedCapture.getString(DataElementId.DE_063));
+    }
+
 }
 

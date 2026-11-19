@@ -10,6 +10,8 @@ import lombok.var;
 public class GpApiFileProcessingRequestBuilder implements IRequestBuilder<FileProcessingBuilder> {
 
     public GpApiRequest buildRequest(FileProcessingBuilder builder, GpApiConnector gateway) {
+        String merchantUrl = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig());
+
         switch (builder.getFileProcessingActionType()) {
             case CREATE_UPLOAD_URL:
                 var data = new JsonDoc()
@@ -26,14 +28,14 @@ public class GpApiFileProcessingRequestBuilder implements IRequestBuilder<FilePr
                 return (GpApiRequest)
                         new GpApiRequest()
                                 .setVerb(GpApiRequest.HttpMethod.Post)
-                                .setEndpoint(GpApiRequest.FILE_PROCESSING)
+                                .setEndpoint(merchantUrl + GpApiRequest.FILE_PROCESSING)
                                 .setRequestBody(data.toString());
 
             case GET_DETAILS:
                 return (GpApiRequest)
                         new GpApiRequest()
                                 .setVerb(GpApiRequest.HttpMethod.Get)
-                                .setEndpoint(GpApiRequest.FILE_PROCESSING + "/" + builder.getResourceId());
+                                .setEndpoint(merchantUrl + GpApiRequest.FILE_PROCESSING + "/" + builder.getResourceId());
 
             default:
                 return null;

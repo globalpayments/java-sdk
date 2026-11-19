@@ -293,7 +293,7 @@ public class DE63_ProductData implements IDataElement<DE63_ProductData> {
             case VISAFLEET2Dot0: {
                 productCount = sp.readInt(3);
                 for(int i = 0; i < productCount; i++) {
-                    String code = sp.readString(2);
+                    String code = sp.readToChar('\\');
                     String quantity = sp.readToChar('\\');
                     String price = sp.readToChar('\\');
                     String amount = sp.readToChar('\\');
@@ -301,13 +301,15 @@ public class DE63_ProductData implements IDataElement<DE63_ProductData> {
                     DE63_ProductDataEntry entry = new DE63_ProductDataEntry();
                     entry.setCode(code);
                     entry.setPrice(StringUtils.toFractionalAmount(price));
-                    entry.setAmount(StringUtils.toAmount(amount));
+                    if(!StringUtils.isNullOrEmpty(amount)) {
+                        entry.setAmount(new BigDecimal(amount).movePointLeft(4));
+                    }
 
                     if(!StringUtils.isNullOrEmpty(quantity)) {
                         entry.setUnitOfMeasure(ReverseStringEnumMap.parse(quantity.substring(0, 1), UnitOfMeasure.class));
                         entry.setQuantity(StringUtils.toFractionalAmount(quantity.substring(1)));
                     }
-                    productDataEntries.put(code, entry);
+                    putParsedEntry(entry);
                 }
             } break;
         }
@@ -406,6 +408,13 @@ public class DE63_ProductData implements IDataElement<DE63_ProductData> {
             }
             break;
             case VISAFLEET2Dot0:
+                if (getFuelProductCount() == 0 && getNonFuelProductCount() == 0 && !orderedProductEntries.isEmpty()) {
+                    rvalue = rvalue.concat(StringUtils.padLeft(orderedProductEntries.size(), 3, '0'));
+                    for (DE63_ProductDataEntry entry : orderedProductEntries) {
+                        rvalue = appendParsedVisaFleetTwoDot0Entry(rvalue, entry);
+                    }
+                    break;
+                }
                 if(getFuelProductCount()>1 ){
                     throw new UnsupportedOperationException("Number of Fuel product should not more than 1");
                 }
@@ -824,6 +833,22 @@ public class DE63_ProductData implements IDataElement<DE63_ProductData> {
         List<DE63_ProductDataEntry> discountEntries = new ArrayList<>(discountProducts.values());
         discountEntries.sort(Comparator.comparing(DE63_ProductDataEntry::getCode));
         return discountEntries;
+    }
+
+    private String appendParsedVisaFleetTwoDot0Entry(String rvalue, DE63_ProductDataEntry entry) {
+        rvalue = rvalue.concat(entry.getCode() + "\\");
+        if (entry.getUnitOfMeasure() != null) {
+            rvalue = rvalue.concat(entry.getUnitOfMeasure().getValue());
+        }
+        if (entry.getQuantity() != null) {
+            rvalue = rvalue.concat(StringUtils.toFractionalNumeric(entry.getQuantity().setScale(4, RoundingMode.HALF_UP)));
+        }
+        rvalue = rvalue.concat("\\");
+        if (entry.getPrice() != null) {
+            rvalue = rvalue.concat(StringUtils.toFractionalNumeric(entry.getPrice().setScale(4, RoundingMode.HALF_UP)));
+        }
+        return rvalue.concat("\\")
+                .concat(StringUtils.toNumericWithPrecision(entry.getAmount(), 4) + "\\");
     }
 
     public String toString() {

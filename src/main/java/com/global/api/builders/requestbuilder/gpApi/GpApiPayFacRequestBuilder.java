@@ -36,7 +36,8 @@ public class GpApiPayFacRequestBuilder implements IRequestBuilder<PayFacBuilder>
     public GpApiRequest buildRequest(PayFacBuilder builder, GpApiConnector gateway) throws GatewayException {
         _builder = builder;
 
-        var merchantUrl = !StringUtils.isNullOrEmpty(gateway.getGpApiConfig().getMerchantId()) ? GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + gateway.getGpApiConfig().getMerchantId() : "";
+        var merchantUrl = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig());
+        var merchantManagementUrl = GpApiRequest.getMerchantManagementUrl(gateway.getGpApiConfig());
 
         validate(builder.getTransactionType(), gateway);
 
@@ -49,7 +50,7 @@ public class GpApiPayFacRequestBuilder implements IRequestBuilder<PayFacBuilder>
                     return (GpApiRequest)
                             new GpApiRequest()
                                     .setVerb(GpApiRequest.HttpMethod.Post)
-                                    .setEndpoint(merchantUrl + GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT)
+                                    .setEndpoint(merchantManagementUrl)
                                     .setRequestBody(data.toString())
                                     .setMaskedData(maskedData);
                 }
@@ -60,7 +61,7 @@ public class GpApiPayFacRequestBuilder implements IRequestBuilder<PayFacBuilder>
                     return (GpApiRequest)
                             new GpApiRequest()
                                     .setVerb(GpApiRequest.HttpMethod.Patch)
-                                    .setEndpoint(merchantUrl + GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + _builder.getUserReference().getUserId())
+                                    .setEndpoint(merchantManagementUrl + "/" + _builder.getUserReference().getUserId())
                                     .setRequestBody(buildEditMerchantRequest().toString())
                                     .setMaskedData(maskedData);
                 }
@@ -76,7 +77,7 @@ public class GpApiPayFacRequestBuilder implements IRequestBuilder<PayFacBuilder>
 
                 return (GpApiRequest) new GpApiRequest()
                         .setVerb(Request.HttpMethod.Post)
-                        .setEndpoint(merchantUrl + GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + _builder.getUserReference().getUserId() + "/documents")
+                        .setEndpoint(merchantManagementUrl + "/" + _builder.getUserReference().getUserId() + "/documents")
                         .setRequestBody(requestData.toString())
                         .setMaskedData(maskedData);
 
@@ -85,7 +86,7 @@ public class GpApiPayFacRequestBuilder implements IRequestBuilder<PayFacBuilder>
                     return (GpApiRequest)
                             new GpApiRequest()
                                     .setVerb(GpApiRequest.HttpMethod.Get)
-                                    .setEndpoint(merchantUrl + GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + _builder.getUserReference().getUserId())
+                                    .setEndpoint(merchantManagementUrl + "/" + _builder.getUserReference().getUserId())
                                     .setMaskedData(maskedData);
                 }
                 break;
@@ -101,7 +102,7 @@ public class GpApiPayFacRequestBuilder implements IRequestBuilder<PayFacBuilder>
                         .set("reference", builder.getClientTransactionId() != null ? builder.getClientTransactionId() : GenerationUtils.generateOrderId());
                 return (GpApiRequest) new GpApiRequest()
                         .setVerb(Request.HttpMethod.Post)
-                        .setEndpoint(merchantUrl + GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + _builder.getUserReference().getUserId() + "/settlement/funds")
+                        .setEndpoint(merchantManagementUrl + "/" + _builder.getUserReference().getUserId() + "/settlement/funds")
                         .setRequestBody(dataFunds.toString())
                         .setMaskedData(maskedData);
 
@@ -167,7 +168,7 @@ public class GpApiPayFacRequestBuilder implements IRequestBuilder<PayFacBuilder>
 
                 String endpoint = merchantUrl;
                 if (builder.getUserReference() != null && !StringUtils.isNullOrEmpty(builder.getUserReference().getUserId())) {
-                    endpoint = GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + builder.getUserReference().getUserId();
+                    endpoint = merchantManagementUrl + "/" + builder.getUserReference().getUserId();
                 }
 
                 return (GpApiRequest)

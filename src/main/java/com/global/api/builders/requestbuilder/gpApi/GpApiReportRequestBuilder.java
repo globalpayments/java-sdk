@@ -400,7 +400,7 @@ public class GpApiReportRequestBuilder implements IRequestBuilder<ReportBuilder>
                     request = (GpApiRequest)
                             new GpApiRequest()
                                     .setVerb(GpApiRequest.HttpMethod.Get)
-                                    .setEndpoint(merchantUrl + GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT)
+                                    .setEndpoint(GpApiRequest.getMerchantManagementUrl(gateway.getGpApiConfig()))
                                     .setMaskedData(maskedData);
 
                     basicsParams(request, userTrb);
@@ -413,7 +413,7 @@ public class GpApiReportRequestBuilder implements IRequestBuilder<ReportBuilder>
                 case FindAccountsPaged:
                     String endpoint = merchantUrl;
                     if (userTrb.getSearchBuilder() != null && !StringUtils.isNullOrEmpty(userTrb.getSearchBuilder().getMerchantId())) {
-                        endpoint = GpApiRequest.MERCHANT_MANAGEMENT_ENDPOINT + "/" + userTrb.getSearchBuilder().getMerchantId();
+                        endpoint = GpApiRequest.getMerchantUrl(gateway.getGpApiConfig(), userTrb.getSearchBuilder().getMerchantId());
                     }
 
                     request = (GpApiRequest)

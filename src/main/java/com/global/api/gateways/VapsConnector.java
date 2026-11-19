@@ -2692,17 +2692,7 @@ public class VapsConnector extends GatewayConnectorConfig {
     private <T extends TransactionBuilder<Transaction>> DE62_CardIssuerData mapCardIssuerData(T builder) {
         // DE 62: Card Issuer Data - LLLVAR ans..999
         DE62_CardIssuerData cardIssuerData = new DE62_CardIssuerData();
-        boolean isVisaFleet2 = acceptorConfig.getSupportVisaFleet2dot0() != null && acceptorConfig.getVisaFleet2()!=null && acceptorConfig.getVisaFleet2();
 
-        if(builder.getPaymentMethod() != null) {
-            IPaymentMethod paymentMethod = builder.getPaymentMethod();
-            if(paymentMethod instanceof TransactionReference) {
-                paymentMethod = ((TransactionReference) paymentMethod).getOriginalPaymentMethod();
-            }
-            if(paymentMethod instanceof Credit && ((Credit) paymentMethod).getCardType().equals("VisaFleet") && isVisaFleet2) {
-                cardIssuerData.add(CardIssuerEntryTag.VISAFLEET2DOT0CARDPRESENTBYCARDHOLDER, acceptorConfig.getSupportVisaFleet2dot0().getValue());
-            }
-        }
         // unique device id
         if(!StringUtils.isNullOrEmpty(builder.getUniqueDeviceId())) {
             cardIssuerData.add(CardIssuerEntryTag.UniqueDeviceId, builder.getUniqueDeviceId());
