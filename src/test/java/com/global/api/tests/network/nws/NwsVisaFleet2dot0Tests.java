@@ -59,7 +59,7 @@ public class NwsVisaFleet2dot0Tests {
         acceptorConfig.setSupportWexAvailableProducts(true);
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
         acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.HOSTBASEDPRODUCTRESTRICTION);
-        acceptorConfig.setVisaFleet2(true);
+        acceptorConfig.setCapableVisaFleetTwoPointO(true);
 
         //DE48-34 message configuration values
         acceptorConfig.setPerformDateCheck(true);
@@ -74,7 +74,7 @@ public class NwsVisaFleet2dot0Tests {
         config.setSecondaryEndpoint("test.txns.secureexchange.net");
         config.setSecondaryPort(15031);
         config.setCompanyId("SPSA");
-        config.setTerminalId("NWSJAVA05");
+        config.setTerminalId("NWSJAVA07");
         config.setAcceptorConfig(acceptorConfig);
         config.setEnableLogging(true);
         config.setStanProvider(StanGenerator.getInstance());

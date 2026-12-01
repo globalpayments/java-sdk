@@ -54,6 +54,8 @@ public class AcceptorConfig {
     private PurchaseType supportVisaFleet2dot0;
     @Getter @Setter
     private PurchaseRestrictionCapability supportTerminalPurchaseRestriction;
+    // no longer used, but kept for backward compatibility
+    @Deprecated
     @Getter @Setter
     private Boolean visaFleet2;
 
@@ -288,7 +290,9 @@ public class AcceptorConfig {
                 || supportsPartialApproval != null
                 || supportsReturnBalance != null
                 || supportsCashAtCheckout != null
-                || mobileDevice != null);
+                || mobileDevice != null
+                || supportTerminalPurchaseRestriction != null
+                || supportVisaFleet2dot0!=null);
     }
     public boolean hasPosConfiguration_IssuerData() {
         return (supportsPartialApproval != null
@@ -299,7 +303,8 @@ public class AcceptorConfig {
                 || supportsEmvPin != null
                 || mobileDevice != null
                 || pinlessDebit != null
-                || supportWexAvailableProducts != null);
+                || supportWexAvailableProducts != null
+                || capableVisaFleetTwoPointO != null);
     }
     public boolean hasPosConfiguration_MessageData(){
         return performDateCheck != null
@@ -329,7 +334,7 @@ public class AcceptorConfig {
                 .concat(mobileDevice != null ? mobileDevice ? "Y" : "N" : "N")
                 .concat(pinlessDebit != null ? pinlessDebit ? "Y" : "N" : "N")
                 .concat(supportWexAvailableProducts != null ? supportWexAvailableProducts ? "Y" : "N" : "N")
-                .concat(supportTerminalPurchaseRestriction != null ? "Y" : "N");
+                .concat(capableVisaFleetTwoPointO != null ? capableVisaFleetTwoPointO ? "Y" : "N" : "N");
         return rvalue;
     }
 

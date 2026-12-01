@@ -1,6 +1,10 @@
 # Changelog
 
-## Latest Version - V15.5.2 (11/19/2026)
+## Latest Version - 15.5.3 (12/01/2026)
+### Bug Fixes:
+-[VAPS] - Updated visaFleet terminal capablity support, removed isVisafleet flag and added CapableVisaFleetTwoPointO flag to acceptorConfig for VisaFleet2.0 transactions. (Issue - 35)
+
+## V15.5.2 (11/19/2026)
 ### Enhancements:
 - [GPAPI] - Added support for configuring the MMA Account for partner setups, letting merchants choose which account to use when multiple are available.
 

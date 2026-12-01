@@ -64,7 +64,6 @@ public class VapsFleet3DESTEncryptionTests {
         acceptorConfig.setSupportWexAvailableProducts(true);
         acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
         acceptorConfig.setSupportsEmvPin(true);
-        acceptorConfig.setVisaFleet2(false);
 
         //DE 127
         acceptorConfig.setServiceType(ServiceType.GPN_API);

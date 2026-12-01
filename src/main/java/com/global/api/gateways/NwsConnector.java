@@ -82,7 +82,10 @@ public class NwsConnector extends GatewayConnectorConfig {
             paymentMethodType = builder.getPaymentMethod().getPaymentMethodType();
         TransactionType transactionType = builder.getTransactionType();
         boolean isPosSiteConfiguration = transactionType.equals(TransactionType.PosSiteConfiguration);
-        boolean isVisaFleet2 = acceptorConfig.getSupportVisaFleet2dot0() != null && acceptorConfig.getSupportVisaFleet2dot0().getValue() != " ";
+        boolean isVisaFleet2 = builder.getPaymentMethod() instanceof Credit && "VisaFleet".equals(((Credit) builder.getPaymentMethod()).getCardType()) && (
+        Boolean.TRUE.equals(acceptorConfig.getCapableVisaFleetTwoPointO()) &&
+        acceptorConfig.getSupportVisaFleet2dot0() != null &&
+        acceptorConfig.getSupportTerminalPurchaseRestriction() != null);
         Iso4217_CurrencyCode currencyCode = null;
         EmvData tagData = EmvUtils.parseTagData(builder.getTagData(), isEnableLogging());
             if (!StringUtils.isNullOrEmpty(builder.getCurrency())) {
@@ -453,12 +456,9 @@ public class NwsConnector extends GatewayConnectorConfig {
                     request.set(DataElementId.DE_054, amountsAdditional);
                 }
             }
-            else if (paymentMethod instanceof Credit && isVisaFleet2) {
-                Credit card = (Credit) paymentMethod;
-                DE54_AmountsAdditional amountsAdditional = new DE54_AmountsAdditional();
-                if (builder.getProductData() != null) {
+                else if (builder.getProductData() != null && isVisaFleet2) {
+                    DE54_AmountsAdditional amountsAdditional = new DE54_AmountsAdditional();
                     DE63_ProductData productData = builder.getProductData().toDataElement();
-                    if (card.getCardType().equals("VisaFleet") && (isVisaFleet2)) {
                         if (acceptorConfig.getSupportVisaFleet2dot0().equals(PurchaseType.Fuel) || acceptorConfig.getSupportVisaFleet2dot0().equals(PurchaseType.FuelAndNonFuel)) {
                             amountsAdditional.put(DE54_AmountTypeCode.NETFUELPRICE, DE3_AccountType.Unspecified, currencyCode, productData.getFuelAmount());
                         } else if (acceptorConfig.getSupportVisaFleet2dot0().equals(PurchaseType.NonFuel)) {
@@ -477,9 +477,8 @@ public class NwsConnector extends GatewayConnectorConfig {
                             amountsAdditional.put(DE54_AmountTypeCode.TAXRATEFORFUEL, DE3_AccountType.Unspecified, currencyCode,new BigDecimal(0));
                         }
                         request.set(DataElementId.DE_054, amountsAdditional);
-                    }
                 }
-            }
+
             else if (paymentMethod instanceof Credit && ((Credit) paymentMethod).getCardType().equals(cardTypeWexFleet) && builder.getSalesTaxAdditionAmount()!=null) {
                 DE54_AmountsAdditional amountsAdditional = new DE54_AmountsAdditional();
                 amountsAdditional.put(DE54_AmountTypeCode.AmountCash, DE3_AccountType.Unspecified, currencyCode, builder.getSalesTaxAdditionAmount());
@@ -714,7 +713,14 @@ public class NwsConnector extends GatewayConnectorConfig {
             String currency = builder.getCurrency();
             currencyCode = getCurrencyCode(currencyCode, currency);
             BigDecimal transactionAmount = builder.getAmount();
-            boolean isVisaFleet2 = acceptorConfig.getSupportVisaFleet2dot0() != null && acceptorConfig.getVisaFleet2()!=null && acceptorConfig.getVisaFleet2();
+            boolean isVisaFleet2 = false;
+            if (paymentMethod instanceof TransactionReference) {
+                IPaymentMethod originalPaymentMethod = ((TransactionReference) paymentMethod).getOriginalPaymentMethod();
+                isVisaFleet2 = originalPaymentMethod instanceof Credit && "VisaFleet".equals(((Credit) originalPaymentMethod).getCardType())
+                        && (Boolean.TRUE.equals(acceptorConfig.getCapableVisaFleetTwoPointO()) &&
+                        acceptorConfig.getSupportVisaFleet2dot0() != null &&
+                        acceptorConfig.getSupportTerminalPurchaseRestriction() != null);
+            }
             if (transactionAmount == null && paymentMethod instanceof TransactionReference) {
                 TransactionReference transactionReference = (TransactionReference) paymentMethod;
                 transactionAmount = transactionReference.getOriginalApprovedAmount();
@@ -1053,13 +1059,9 @@ public class NwsConnector extends GatewayConnectorConfig {
             setAdditionalAmount(builder, paymentMethod, currencyCode, amountsAdditional);
             request.set(DataElementId.DE_054, amountsAdditional);
         }
-        else if (paymentMethod instanceof Credit) {
-                Credit card = (Credit) paymentMethod;
-                DE54_AmountsAdditional amountsAdditional = new DE54_AmountsAdditional();
-            if (builder.getProductData() != null) {
+            if (builder.getProductData() != null && isVisaFleet2) {
                 DE63_ProductData productData = builder.getProductData().toDataElement();
-
-                    if (!StringUtils.isNullOrEmpty(card.getCardType()) && card.getCardType().equals("VisaFleet") && (isVisaFleet2)) {
+                DE54_AmountsAdditional amountsAdditional = new DE54_AmountsAdditional();
                         if (acceptorConfig.getSupportVisaFleet2dot0().equals(PurchaseType.Fuel) || acceptorConfig.getSupportVisaFleet2dot0().equals(PurchaseType.FuelAndNonFuel)) {
                             amountsAdditional.put(DE54_AmountTypeCode.NETFUELPRICE, DE3_AccountType.Unspecified, currencyCode, productData.getFuelAmount());
                         } else if (acceptorConfig.getSupportVisaFleet2dot0().equals(PurchaseType.NonFuel)) {
@@ -1079,9 +1081,6 @@ public class NwsConnector extends GatewayConnectorConfig {
                         }
                         request.set(DataElementId.DE_054, amountsAdditional);
                     }
-                }
-            }
-
             // DE 55: Integrated Circuit Card (ICC) Data - LLLVAR b..512
 
             if(!StringUtils.isNullOrEmpty(builder.getTagData())) {
@@ -2517,20 +2516,25 @@ public class NwsConnector extends GatewayConnectorConfig {
     }
 
     private <T extends TransactionBuilder<Transaction>> DE62_CardIssuerData mapCardIssuerData(T builder) {
-        // DE 62: Card Issuer Data - LLLVAR ans..999
-        DE62_CardIssuerData cardIssuerData = new DE62_CardIssuerData();
-        boolean isVisaFleet2 = acceptorConfig.getSupportVisaFleet2dot0() != null && acceptorConfig.getVisaFleet2()!=null && acceptorConfig.getVisaFleet2();
+         // DE 62: Card Issuer Data - LLLVAR ans..999
+         DE62_CardIssuerData cardIssuerData = new DE62_CardIssuerData();
 
         //F03
-        if(builder.getPaymentMethod() != null) {
-            IPaymentMethod paymentMethod = builder.getPaymentMethod();
-            if(paymentMethod instanceof TransactionReference) {
-                paymentMethod = ((TransactionReference) paymentMethod).getOriginalPaymentMethod();
-            }
-            if(paymentMethod instanceof Credit && ((Credit) paymentMethod).getCardType().equals("VisaFleet") && isVisaFleet2) {
-                cardIssuerData.add(CardIssuerEntryTag.VISAFLEET2DOT0CARDPRESENTBYCARDHOLDER, acceptorConfig.getSupportVisaFleet2dot0().getValue());
-            }
-        }
+          boolean isVisaFleet2 = false;
+          if(builder.getPaymentMethod() != null) {
+             IPaymentMethod paymentMethod = builder.getPaymentMethod();
+             if(paymentMethod instanceof TransactionReference) {
+                 paymentMethod = ((TransactionReference) paymentMethod).getOriginalPaymentMethod();
+             }
+             isVisaFleet2 = Boolean.TRUE.equals(acceptorConfig.getCapableVisaFleetTwoPointO()) &&
+                     acceptorConfig.getSupportVisaFleet2dot0() != null &&
+                     acceptorConfig.getSupportTerminalPurchaseRestriction() != null &&
+                     paymentMethod instanceof Credit &&
+                     "VisaFleet".equals(((Credit) paymentMethod).getCardType());
+             if(isVisaFleet2) {
+                 cardIssuerData.add(CardIssuerEntryTag.VISAFLEET2DOT0CARDPRESENTBYCARDHOLDER, acceptorConfig.getSupportVisaFleet2dot0().getValue());
+             }
+         }
 
 
         if(builder.getTransactionType().equals(TransactionType.StoreAndForward)) {

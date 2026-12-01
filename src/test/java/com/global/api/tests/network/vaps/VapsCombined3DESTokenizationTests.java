@@ -58,7 +58,6 @@ import static org.junit.Assert.*;
             acceptorConfig.setSupportsEmvPin(true);
             acceptorConfig.setSupportWexAvailableProducts(true);
             acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.Fuel);
-            acceptorConfig.setVisaFleet2(false);
 
             acceptorConfig.setServiceType(ServiceType.GPN_API);
             acceptorConfig.setTokenizationOperationType(TokenizationOperationType.DeTokenize);

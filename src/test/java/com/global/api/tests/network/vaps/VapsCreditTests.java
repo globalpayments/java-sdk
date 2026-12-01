@@ -74,7 +74,11 @@ public class VapsCreditTests {
         acceptorConfig.setSupportsAvsCnvVoidReferrals(true);
         acceptorConfig.setSupportsEmvPin(true);
         acceptorConfig.setSupportWexAvailableProducts(true);
+//        DE48-33.7 & DE 48-33.8
+        acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.Fuel);
+//         DE-62.NPC 11
+        acceptorConfig.setCapableVisaFleetTwoPointO(true);
 
 
         // gateway config
@@ -2039,4 +2043,76 @@ public class VapsCreditTests {
         // check response
         assertEquals("000", response.getResponseCode());
     }
+
+    // Mastercard Transaction
+    @Test
+    public void test_authorization_mastercard_terminal_capable() throws ApiException {
+        acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
+        acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.Fuel);
+//         DE-62.NPC 11
+        acceptorConfig.setCapableVisaFleetTwoPointO(true);
+
+        track = TestCards.MasterCardSwipe();
+        Transaction response = track.authorize(new BigDecimal(1), true)
+                .withCurrency("USD")
+                .execute();
+        assertNotNull(response);
+
+        // check message data
+        PriorMessageInformation pmi = response.getMessageInformation();
+        assertNotNull(pmi);
+        assertEquals("1100", pmi.getMessageTransactionIndicator());
+        assertEquals("003000", pmi.getProcessingCode());
+        assertEquals("101", pmi.getFunctionCode());
+
+        // check response
+        assertEquals("000", response.getResponseCode());
+    }
+
+    @Test
+    public void test_sale_mastercard_terminal_not_capable() throws ApiException {
+        acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
+        acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.Fuel);
+//         DE-62.NPC 11
+        acceptorConfig.setCapableVisaFleetTwoPointO(false);
+
+        track = TestCards.MasterCardSwipe();
+        Transaction response = track.charge(new BigDecimal(10))
+                .withCurrency("USD")
+                .execute();
+        assertNotNull(response);
+
+        // check message data
+        PriorMessageInformation pmi = response.getMessageInformation();
+        assertNotNull(pmi);
+        assertEquals("1200", pmi.getMessageTransactionIndicator());
+        assertEquals("003000", pmi.getProcessingCode());
+        assertEquals("200", pmi.getFunctionCode());
+
+        // check response
+        assertEquals("000", response.getResponseCode());
+    }
+
+        @Test
+        public void test_sale_visa_swipe_terminal_capable_vf2dot0() throws ApiException {
+            //         DE-62.NPC 11
+            acceptorConfig.setCapableVisaFleetTwoPointO(true);
+            track = TestCards.VisaSwipe();
+
+            Transaction response = track.charge(new BigDecimal(10))
+                    .withCurrency("USD")
+                    .execute();
+            assertNotNull(response);
+
+            // check message data
+            PriorMessageInformation pmi = response.getMessageInformation();
+            assertNotNull(pmi);
+            assertEquals("1200", pmi.getMessageTransactionIndicator());
+            assertEquals("003000", pmi.getProcessingCode());
+            assertEquals("200", pmi.getFunctionCode());
+
+            // check response
+            assertEquals("000", response.getResponseCode());
+    }
+
 }

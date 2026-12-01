@@ -52,7 +52,6 @@ public class VapsVoyagerFleetTestsCert {
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.Fuel);
         acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
         acceptorConfig.setSupportsEmvPin(true);
-        acceptorConfig.setVisaFleet2(false);
 
         // gateway config
         config = new NetworkGatewayConfig();

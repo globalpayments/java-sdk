@@ -54,7 +54,6 @@ public class VapsFleetCorTests {
         acceptorConfig.setSupportedEncryptionType(EncryptionType.TEP2);
         acceptorConfig.setSupportWexAvailableProducts(true);
         acceptorConfig.setSupportsEmvPin(true);
-        acceptorConfig.setVisaFleet2(false);
 
         // gateway config
         NetworkGatewayConfig config = new NetworkGatewayConfig();

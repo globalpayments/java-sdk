@@ -10,6 +10,7 @@ import com.global.api.entities.enums.Host;
 import com.global.api.entities.enums.HostError;
 import com.global.api.entities.exceptions.ApiException;
 import com.global.api.entities.exceptions.GatewayTimeoutException;
+import com.global.api.entities.exceptions.UnsupportedTransactionException;
 import com.global.api.network.elements.DE63_ProductData;
 import com.global.api.network.entities.FleetData;
 import com.global.api.network.entities.NtsData;
@@ -65,10 +66,12 @@ public class VapsFleetTests {
         acceptorConfig.setSupportsAvsCnvVoidReferrals(true);
         acceptorConfig.setSupportedEncryptionType(EncryptionType.TEP2);
         acceptorConfig.setSupportWexAvailableProducts(true);
+        acceptorConfig.setSupportsEmvPin(true);
+//      DE48-33.7 & DE48-33.8
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.Fuel);
         acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.NOCHIIPANDHOSTBASEDPRODUCTRESTRICTION);
-        acceptorConfig.setSupportsEmvPin(true);
-        acceptorConfig.setVisaFleet2(false);
+//      DE62.NPC 11
+        acceptorConfig.setCapableVisaFleetTwoPointO(false);
 
         // gateway config
         NetworkGatewayConfig config = new NetworkGatewayConfig();
@@ -102,7 +105,7 @@ public class VapsFleetTests {
         fleetData.setDriverId("11411");
 
         productData = new ProductData(ServiceLevel.FullServe, ProductCodeSet.GlobalPayments);
-//        productData.addFuel(ProductCode.Unleaded_Gas, UnitOfMeasure.Gallons, 1, 10);
+        productData.addNonFuel(ProductCode.Filters, UnitOfMeasure.Gallons, 1, 10);
 
         // VISA
 //        card = TestCards.VisaFleetManual(true, true);
@@ -573,7 +576,7 @@ public class VapsFleetTests {
         productData.addFuel("02", UnitOfMeasure.Gallons, new BigDecimal(1), new BigDecimal(10), new BigDecimal(10));
         productData.addNonFuel("28", UnitOfMeasure.Kilograms, new BigDecimal(1), new BigDecimal(5), new BigDecimal(5));
 
-        Transaction response = track.charge(new BigDecimal("40"))
+        Transaction response = track.charge(new BigDecimal("15"))
                 .withCurrency("USD")
                 .withProductData(productData)
                 .withFleetData(fleetData)
@@ -2738,4 +2741,195 @@ public void test_sale_same_Fuel_products() throws ApiException {
         assertEquals(originalDE63, reconstructedTokenDE63);
         assertEquals(6, reconstructed.getProductCount());
     }
+
+    @Test
+    public void test_VisaFleet_Authorize_CapableVisaFleet2dot0() throws ApiException {
+//        DE62 NPC.11
+        acceptorConfig.setCapableVisaFleetTwoPointO(true);
+//        DE48-33.7 and DE48-33.8
+        acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
+        acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
+
+        track = TestCards.VisaFleetSwipe();
+        fleetData.setServicePrompt("00");
+        productData.addFuel("04", UnitOfMeasure.Gallons, new BigDecimal("1"), new BigDecimal("10"), new BigDecimal("10"));
+        productData.addNonFuel(ProductCode.Batteries, UnitOfMeasure.Units, new BigDecimal("1"), new BigDecimal("5"), new BigDecimal("5"));
+
+        Transaction authResponse = track.authorize(new BigDecimal("15"))
+                .withCurrency("USD")
+                .withFleetData(fleetData)
+                .withProductData(productData)
+                .execute();
+        assertNotNull(authResponse);
+        assertEquals("000", authResponse.getResponseCode());
+
+        // Check message data
+        PriorMessageInformation pmi = authResponse.getMessageInformation();
+        assertNotNull(pmi);
+        assertEquals("1100", pmi.getMessageTransactionIndicator());
+        assertEquals("000900", pmi.getProcessingCode());
+        assertEquals("100", pmi.getFunctionCode());
+    }
+
+    @Test
+    public void test_legacy_VisaFleet_Sale_Not_CapableVisaFleet2dot0() throws ApiException {
+//        DE62 NPC.11
+        acceptorConfig.setCapableVisaFleetTwoPointO(false);
+//        DE48-33.7 and DE48-33.8
+        acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
+        acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
+        track = TestCards.VisaFleetSwipe();
+        fleetData.setServicePrompt("00");
+        productData.addFuel("04", UnitOfMeasure.Gallons, new BigDecimal("1"), new BigDecimal("10"), new BigDecimal("10"));
+        productData.addNonFuel(ProductCode.Batteries, UnitOfMeasure.Units, new BigDecimal("1"), new BigDecimal("5"), new BigDecimal("5"));
+
+        Transaction saleResponse = track.charge(new BigDecimal("15"))
+                .withCurrency("USD")
+                .withFleetData(fleetData)
+                .withProductData(productData)
+                .execute();
+        assertNotNull(saleResponse);
+        assertEquals("000", saleResponse.getResponseCode());
+
+        // Check message data
+        PriorMessageInformation salePmi = saleResponse.getMessageInformation();
+        assertNotNull(salePmi);
+        assertEquals("1200", salePmi.getMessageTransactionIndicator());
+        assertEquals("000900", salePmi.getProcessingCode());
+        assertEquals("200", salePmi.getFunctionCode());
+    }
+
+    @Test
+public void test_VisaFleet_Sale_CapableVisaFleet2dot0() throws ApiException {
+//        DE62 NPC.11
+    acceptorConfig.setCapableVisaFleetTwoPointO(true);
+//        DE48-33.7 and DE48-33.8
+    acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
+    acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
+    track = TestCards.VisaFleetSwipe();
+    fleetData.setServicePrompt("00");
+    productData.addFuel("04", UnitOfMeasure.Gallons, new BigDecimal("1"), new BigDecimal("10"), new BigDecimal("10"));
+    productData.addNonFuel(ProductCode.Batteries, UnitOfMeasure.Units, new BigDecimal("1"), new BigDecimal("5"), new BigDecimal("5"));
+
+    UnsupportedTransactionException exception = assertThrows(
+            UnsupportedTransactionException.class,
+            () -> track.charge(new BigDecimal("15"))
+                    .withCurrency("USD")
+                    .withFleetData(fleetData)
+                    .withProductData(productData)
+                    .execute()
+    );
+
+    assertEquals("Visa Fleet 2.0 does not support sale transaction", exception.getMessage());
+}
+
+    @Test
+    public void test_MasterCardFleet_Authorize_CapableVisaFleet2dot0() throws ApiException {
+//        DE62 NPC.11
+        acceptorConfig.setCapableVisaFleetTwoPointO(true);
+//        DE48-33.7 and DE48-33.8
+        acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
+        acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
+
+        track = TestCards.MasterCardFleetSwipe();
+        fleetData.setServicePrompt("00");
+        productData.addFuel("04", UnitOfMeasure.Gallons, new BigDecimal("1"), new BigDecimal("10"), new BigDecimal("10"));
+        productData.addNonFuel(ProductCode.Batteries, UnitOfMeasure.Units, new BigDecimal("1"), new BigDecimal("5"), new BigDecimal("5"));
+
+        Transaction authResponse = track.authorize(new BigDecimal("15"),true)
+                .withCurrency("USD")
+                .withFleetData(fleetData)
+                .withProductData(productData)
+                .execute();
+        assertNotNull(authResponse);
+        assertEquals("000", authResponse.getResponseCode());
+
+        // Check message data
+        PriorMessageInformation pmi = authResponse.getMessageInformation();
+        assertNotNull(pmi);
+        assertEquals("1100", pmi.getMessageTransactionIndicator());
+        assertEquals("000900", pmi.getProcessingCode());
+        assertEquals("101", pmi.getFunctionCode());
+    }
+
+    @Test
+    public void test_MasterCardFleet_Sale_CapableVisaFleet2dot0() throws ApiException {
+        // DE62 NPC.11
+        acceptorConfig.setCapableVisaFleetTwoPointO(true);
+        // DE48-33.7 and DE48-33.8
+        acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
+        acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
+
+        track = TestCards.MasterCardFleetSwipe();
+        fleetData.setServicePrompt("00");
+        productData.addFuel("04", UnitOfMeasure.Gallons, new BigDecimal("1"), new BigDecimal("10"), new BigDecimal("10"));
+        productData.addNonFuel(ProductCode.Batteries, UnitOfMeasure.Units, new BigDecimal("1"), new BigDecimal("5"), new BigDecimal("5"));
+
+        Transaction saleResponse = track.charge(new BigDecimal("15"))
+                .withCurrency("USD")
+                .withFleetData(fleetData)
+                .withProductData(productData)
+                .execute();
+        assertNotNull(saleResponse);
+        assertEquals("000", saleResponse.getResponseCode());
+
+        // Check message data
+        PriorMessageInformation salePmi = saleResponse.getMessageInformation();
+        assertNotNull(salePmi);
+        assertEquals("1200", salePmi.getMessageTransactionIndicator());
+        assertEquals("000900", salePmi.getProcessingCode());
+        assertEquals("200", salePmi.getFunctionCode());
+    }
+
+
+    @Test
+    public void test_08_visaFleet_refund_resubmit() throws ApiException {
+        track = TestCards.VisaFleetSwipe();
+
+        acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
+
+        ProductData productData = new ProductData(ServiceLevel.FullServe, ProductCodeSet.IssuerSpecific, ProductDataFormat.GlobalPaymentsStandardFormat);
+        productData.addFuel("01", UnitOfMeasure.Gallons, new BigDecimal("10.0000"), new BigDecimal("2.5000"), new BigDecimal("25.0000"));
+
+        productData.addNonFuel("60", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("10.00"), new BigDecimal("10.0000"));
+        productData.addNonFuel("61", UnitOfMeasure.Units, new BigDecimal("2.0000"), new BigDecimal("8.00"), new BigDecimal("16.0000"));
+        productData.addNonFuel("62", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("6.00"), new BigDecimal("6.0000"));
+        productData.addNonFuel("63", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("5.00"), new BigDecimal("5.0000"));
+
+        FleetData fleetData = new FleetData();
+        fleetData.setDriverId("123456");
+        fleetData.setOdometerReading("221123");
+
+        Transaction rebuild = Transaction.fromBuilder()
+                .withAuthorizationCode("TYPE04")
+                .withNtsData(new NtsData())
+                .withPaymentMethod(track)
+                .build();
+
+        Transaction response = rebuild.refund(new BigDecimal("75"))
+                .withCurrency("USD")
+                .withFleetData(fleetData)
+                .withProductData(productData)
+                .execute();
+        assertNotNull(response);
+
+        // check message data
+        PriorMessageInformation pmi = response.getMessageInformation();
+        assertNotNull(pmi);
+        assertEquals("1220", pmi.getMessageTransactionIndicator());
+        assertEquals("200009", pmi.getProcessingCode());
+        assertEquals("200", pmi.getFunctionCode());
+
+        // check response
+        assertEquals("000", response.getResponseCode());
+
+        Transaction resubmitDataCollect = NetworkService.resubmitDataCollect(response.getTransactionToken())
+                .withCurrency("USD")
+                .withForceToHost(true)
+                .execute();
+
+        assertNotNull(resubmitDataCollect);
+        assertEquals(resubmitDataCollect.getResponseMessage(), "000", resubmitDataCollect.getResponseCode());
+    }
+
 }

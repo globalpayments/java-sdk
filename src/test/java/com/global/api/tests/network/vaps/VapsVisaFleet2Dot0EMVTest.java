@@ -4,6 +4,7 @@ import com.global.api.ServicesContainer;
 import com.global.api.entities.BatchSummary;
 import com.global.api.entities.Transaction;
 import com.global.api.entities.exceptions.ApiException;
+import com.global.api.entities.exceptions.UnsupportedTransactionException;
 import com.global.api.network.elements.DE54_AmountsAdditional;
 import com.global.api.network.entities.FleetData;
 import com.global.api.network.entities.NtsData;
@@ -26,8 +27,7 @@ import org.junit.runners.MethodSorters;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.*;
 
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class VapsVisaFleet2Dot0EMVTest {
@@ -65,9 +65,13 @@ public class VapsVisaFleet2Dot0EMVTest {
         acceptorConfig.setSupportsCashAtCheckout(true);
         acceptorConfig.setMobileDevice(false);
         acceptorConfig.setSupportWexAvailableProducts(true);
+
+//        DE48-33.7/DE48-33.8
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.Fuel);
         acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
-        acceptorConfig.setVisaFleet2(true);
+
+//        DE62-NPC.11
+        acceptorConfig.setCapableVisaFleetTwoPointO(true);
 
         //DE48-34 message configuration values
         acceptorConfig.setPerformDateCheck(true);
@@ -736,7 +740,6 @@ public class VapsVisaFleet2Dot0EMVTest {
                 .withCurrency("USD")
                 .withProductData(productData)
                 .withFleetData(fleetData)
-                .withTagData(visaTagData)
                 .execute();
         assertNotNull(captureResponse);
         // check response
@@ -924,14 +927,15 @@ public class VapsVisaFleet2Dot0EMVTest {
         ProductData productData = new ProductData(ServiceLevel.Other_NonFuel, ProductCodeSet.IssuerSpecific, ProductDataFormat.VISAFLEET2Dot0);
         productData.addFuel("01", UnitOfMeasure.Gallons, new BigDecimal("10.720"), new BigDecimal("34664"), new BigDecimal("50"));
 
-        Transaction response = card.charge(new BigDecimal(10))
-                .withCurrency("USD")
-                .withProductData(productData)
-                .withFleetData(fleetData)
-                .withTagData(visaTagData)
-                .execute();
-        assertNotNull(response);
-        assertEquals(response.getResponseMessage(), "000", response.getResponseCode());
+        UnsupportedTransactionException exception = assertThrows(
+                UnsupportedTransactionException.class,
+                () -> card.charge(new BigDecimal("15"))
+                        .withCurrency("USD")
+                        .withFleetData(fleetData)
+                        .withProductData(productData)
+                        .execute()
+        );
+        assertEquals("Visa Fleet 2.0 does not support sale transaction", exception.getMessage());
     }
 
     @Test
@@ -2467,4 +2471,89 @@ public class VapsVisaFleet2Dot0EMVTest {
         assertNotNull(resubmitDataCollect);
         assertEquals(resubmitDataCollect.getResponseMessage(), "000", resubmitDataCollect.getResponseCode());
     }
+
+    @Test
+    public void test_08_visaFleetTwoPoint0_auth_terminal_capable() throws ApiException {
+        acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
+        acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
+
+        acceptorConfig.setCapableVisaFleetTwoPointO(true);
+
+        ProductData productData = new ProductData(ServiceLevel.FullServe, ProductCodeSet.IssuerSpecific, ProductDataFormat.VISAFLEET2Dot0);
+        productData.addFuel("30", UnitOfMeasure.Gallons, new BigDecimal("10.00"), new BigDecimal("2.00"), new BigDecimal("20.00"));
+
+        // Add 7 non-fuel entries including discount & coupon
+        productData.addNonFuel("70", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("10.00"), new BigDecimal("10.0000"));
+        productData.addNonFuel("51", UnitOfMeasure.Units, new BigDecimal("12"), new BigDecimal("1.00"), new BigDecimal("12"));
+        productData.addNonFuel("62", UnitOfMeasure.Units, new BigDecimal("2.0000"), new BigDecimal("6.00"), new BigDecimal("12.0000"));
+        productData.addNonFuel("63", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("5.00"), new BigDecimal("5.0000"));
+        productData.addNonFuel("65", UnitOfMeasure.Units, new BigDecimal("4.0000"), new BigDecimal("2.00"), new BigDecimal("8.0000"));
+        productData.addNonFuel("66", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("2.00"), new BigDecimal("2.0000"));
+        productData.addNonFuel("67", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("1.00"), new BigDecimal("1.0000"));
+        // Discount should NOT be rolled up into ZC
+        productData.addNonFuel(ProductCode.DISCOUNT_CODE1, UnitOfMeasure.Units, new BigDecimal("5.0000"), new BigDecimal("2.00"), new BigDecimal("3.0000"));
+
+        productData.addSaleTax(new BigDecimal("5.00"));
+
+        FleetData fleetData = new FleetData();
+        fleetData.setDriverId("123456");
+        fleetData.setOdometerReading("221123");
+
+        Transaction response = card.authorize(new BigDecimal("65.00"),true)
+                .withCurrency("USD")
+                .withProductData(productData)
+                .withFleetData(fleetData)
+                .withTagData(visaTagData)
+                .execute();
+        assertNotNull(response);
+        assertEquals(response.getResponseMessage(), "000", response.getResponseCode());
+    }
+
+    @Test
+    public void test_08_visaFleetTwoPoint0_auth_capture_terminal_capable() throws ApiException {
+        acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
+        acceptorConfig.setSupportTerminalPurchaseRestriction(PurchaseRestrictionCapability.CHIPBASEDPRODUCTRESTRICTION);
+
+        acceptorConfig.setCapableVisaFleetTwoPointO(true);
+
+        ProductData productData = new ProductData(ServiceLevel.FullServe, ProductCodeSet.IssuerSpecific, ProductDataFormat.VISAFLEET2Dot0);
+        productData.addFuel("30", UnitOfMeasure.Gallons, new BigDecimal("10.00"), new BigDecimal("2.00"), new BigDecimal("20.00"));
+
+        // Add 7 non-fuel entries including discount & coupon
+        productData.addNonFuel("70", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("10.00"), new BigDecimal("10.0000"));
+        productData.addNonFuel("51", UnitOfMeasure.Units, new BigDecimal("12"), new BigDecimal("1.00"), new BigDecimal("12"));
+        productData.addNonFuel("62", UnitOfMeasure.Units, new BigDecimal("2.0000"), new BigDecimal("6.00"), new BigDecimal("12.0000"));
+        productData.addNonFuel("63", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("5.00"), new BigDecimal("5.0000"));
+        productData.addNonFuel("65", UnitOfMeasure.Units, new BigDecimal("4.0000"), new BigDecimal("2.00"), new BigDecimal("8.0000"));
+        productData.addNonFuel("66", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("2.00"), new BigDecimal("2.0000"));
+        productData.addNonFuel("67", UnitOfMeasure.Units, new BigDecimal("1.0000"), new BigDecimal("1.00"), new BigDecimal("1.0000"));
+        // Discount should NOT be rolled up into ZC
+        productData.addNonFuel(ProductCode.DISCOUNT_CODE1, UnitOfMeasure.Units, new BigDecimal("5.0000"), new BigDecimal("2.00"), new BigDecimal("10.0000"));
+
+        productData.addSaleTax(new BigDecimal("5.00"));
+
+        FleetData fleetData = new FleetData();
+        fleetData.setDriverId("123456");
+        fleetData.setOdometerReading("221123");
+
+        Transaction response = card.authorize(new BigDecimal("65.00"),true)
+                .withCurrency("USD")
+                .withProductData(productData)
+                .withFleetData(fleetData)
+                .withTagData(visaTagData)
+                .execute();
+        assertNotNull(response);
+        assertEquals(response.getResponseMessage(), "000", response.getResponseCode());
+
+        Transaction captureResponse = response.capture(new BigDecimal("65.00"))
+                .withCurrency("USD")
+                .withProductData(productData)
+                .withFleetData(fleetData)
+                .execute();
+        assertNotNull(captureResponse);
+        // check response
+        assertEquals("000", captureResponse.getResponseCode());
+    }
+
+
 }

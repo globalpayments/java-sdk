@@ -228,7 +228,6 @@ public class VapsFleetProductRollupDiscountCert {
     @Test
     public void test_VYG_TC01_voyager_noRollup() throws ApiException {
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.NonFuel);
-        acceptorConfig.setVisaFleet2(false);
         config.setAcceptorConfig(acceptorConfig);
         CreditTrackData track = TestCards.VoyagerSwipe();
         FleetData fleetData = new FleetData();
@@ -263,7 +262,6 @@ public class VapsFleetProductRollupDiscountCert {
     @Test
     public void test_VYG_TC02_voyager_noRollup() throws ApiException {
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.NonFuel);
-        acceptorConfig.setVisaFleet2(false);
         config.setAcceptorConfig(acceptorConfig);
         CreditTrackData track = TestCards.VoyagerSwipe();
         FleetData fleetData = new FleetData();
@@ -298,7 +296,6 @@ public class VapsFleetProductRollupDiscountCert {
     @Test
     public void test_MCF_TC02_1Fuel_5NonFuel_products_withoutRollup() throws ApiException {
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
-        acceptorConfig.setVisaFleet2(false);
         config.setAcceptorConfig(acceptorConfig);
         track = TestCards.MasterCardFleetSwipe();
 
@@ -337,7 +334,6 @@ public class VapsFleetProductRollupDiscountCert {
     @Test
     public void test_MCF_TC03_1Fuel_7NonFuel_products_withRollup() throws ApiException {
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
-        acceptorConfig.setVisaFleet2(false);
         config.setAcceptorConfig(acceptorConfig);
         track = TestCards.MasterCardFleetSwipe();
 
@@ -378,7 +374,6 @@ public class VapsFleetProductRollupDiscountCert {
     @Test
     public void test_MCF_TC04_1Fuel_7NonFuel_products_withRollup() throws ApiException {
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.FuelAndNonFuel);
-        acceptorConfig.setVisaFleet2(false);
         config.setAcceptorConfig(acceptorConfig);
         track = TestCards.MasterCardFleetSwipe();
 
@@ -456,7 +451,6 @@ public class VapsFleetProductRollupDiscountCert {
     @Test
     public void test_COM_TC01_VYG_withDiscount_Rollup() throws ApiException {
         acceptorConfig.setSupportVisaFleet2dot0(PurchaseType.NonFuel);
-        acceptorConfig.setVisaFleet2(false);
         config.setAcceptorConfig(acceptorConfig);
         CreditTrackData track = TestCards.VoyagerSwipe();
         FleetData fleetData = new FleetData();
@@ -491,7 +485,6 @@ public class VapsFleetProductRollupDiscountCert {
     }
     @Test
     public void test_FC_TC01_() throws ApiException {
-        acceptorConfig.setVisaFleet2(false);
         config.setAcceptorConfig(acceptorConfig);
         config.setCompanyId("0009");
         config.setTerminalId("0001126198301");
@@ -525,7 +518,6 @@ public class VapsFleetProductRollupDiscountCert {
     }
     @Test
     public void test_COM_TC01_FC() throws ApiException {
-        acceptorConfig.setVisaFleet2(false);
         config.setAcceptorConfig(acceptorConfig);
         config.setCompanyId("0009");
         config.setTerminalId("0001126198301");
